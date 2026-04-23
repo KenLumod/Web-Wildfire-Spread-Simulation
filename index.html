@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wildfire Spread Simulation</title>
+  <meta name="description"
+    content="Interactive Agent-Based Wildfire Spread Simulation with wind direction, firebreaks, and real-time metrics.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <!-- ── HEADER ── -->
+  <header class="app-header">
+    <h1 class="app-title">
+      Wildfire Spread Simulation
+    </h1>
+  </header>
+
+  <!-- ── MAIN SHELL ── -->
+  <main class="shell">
+
+    <!-- ════════════════════════
+         LEFT CONTROL PANEL
+    ════════════════════════ -->
+    <aside class="controls">
+
+      <div class="section-label2">Simulation Controls</div>
+
+      <!-- Wind Settings -->
+      <div class="compass-block">
+        <div class="section-label" style="margin-bottom:0"><strong>Wind Direction</strong></div>
+        <div class="compass-row">
+          <div class="compass" aria-label="Wind direction compass">
+            <div class="compass-ring"></div>
+            <span class="compass-label n">N</span>
+            <span class="compass-label s">S</span>
+            <span class="compass-label w">W</span>
+            <span class="compass-label e">E</span>
+            <div class="compass-dirs" id="compassDirs" role="group" aria-label="Wind direction buttons"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Wind Speed -->
+      <div class="speed-block">
+        <div class="speed-row">
+          <span class="label">Wind Speed</span>
+          <span class="value" id="speedLabel">Medium</span>
+        </div>
+        <input type="range" id="speedSlider" min="1" max="5" value="3" aria-label="Wind speed control">
+      </div>
+
+      <!-- Simulation Buttons -->
+      <div class="btn-group">
+        <button class="btn btn-start" id="btnStart" aria-label="Start simulation">▶ Start Simulation</button>
+        <button class="btn btn-pause" id="btnPause" aria-label="Pause simulation">⏸ Pause</button>
+        <button class="btn btn-reset" id="btnReset" aria-label="Reset simulation">↺ Reset</button>
+      </div>
+
+      <!-- Status -->
+      <div class="status-badge">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusLabel">Idle</span>
+      </div>
+
+      <!-- Interaction Tools -->
+      <div>
+        <div class="section-label" style="margin-bottom:8px">Interaction Tools</div>
+        <div class="tools">
+          <button class="tool-btn active" id="toolIgnite" aria-pressed="true">Ignite</button>
+          <button class="tool-btn" id="toolBreak" aria-pressed="false">Firebreak</button>
+        </div>
+      </div>
+
+    </aside><!-- /controls -->
+
+    <!-- ════════════════════════
+         GRID (CENTER)
+    ════════════════════════ -->
+    <section class="grid-wrap">
+      <div class="grid-header">
+        <span class="grid-title">Simulation Grid — 50 × 40</span>
+        <div class="status-badge" style="gap:5px; font-size:0.65rem;">
+          <div class="status-dot" id="statusDot2"></div>
+          <span id="statusLabel2">Idle</span>
+        </div>
+      </div>
+      <canvas id="grid" aria-label="Wildfire simulation grid"></canvas>
+    </section>
+
+    <!-- ════════════════════════
+         RIGHT PANEL
+    ════════════════════════ -->
+    <aside class="right-panel">
+
+      <!-- Legend -->
+      <div class="legend">
+        <div class="legend-title">Legend</div>
+        <div class="legend-items">
+          <div class="legend-item">
+            <div class="swatch sw-tree"></div> Tree
+          </div>
+          <div class="legend-item">
+            <div class="swatch sw-burning"></div>Burning
+          </div>
+          <div class="legend-item">
+            <div class="swatch sw-ash"></div> Ash
+          </div>
+          <div class="legend-item">
+            <div class="swatch sw-break"></div> Firebreak
+          </div>
+        </div>
+      </div>
+
+      <!-- Metric Cards -->
+      <div class="metrics-grid">
+
+        <div class="metric-card">
+          <div class="metric-label">Burned</div>
+          <div class="metric-value" id="mBurned">0.0%</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-label">Perimeter</div>
+          <div class="metric-value" id="mPerim">0.0 km</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-label">Fire Fronts</div>
+          <div class="metric-value" id="mFronts">0</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-label">Tick</div>
+          <div class="metric-value tick" id="mTick">0</div>
+        </div>
+
+      </div><!-- /metrics-grid -->
+
+      <!-- Chart Panel -->
+      <div class="chart-panel">
+        <div class="chart-header">
+          <div class="chart-title">Burned Area Over Time</div>
+          <div class="chart-live-badge">LIVE</div>
+        </div>
+
+        <div class="chart-container">
+          <canvas id="chart" aria-label="Burned area over time chart"></canvas>
+        </div>
+
+        <div class="chart-axis">
+          <span>0%</span>
+          <span id="chartMaxLabel">—</span>
+        </div>
+      </div><!-- /chart-panel -->
+
+      <!-- Error Metrics Panel -->
+      <div class="error-panel">
+        <div class="error-panel-title">Error Metrics</div>
+        <div class="error-items">
+          <div class="error-item">
+            <span class="error-item-label">MSE</span>
+            <span class="error-item-value" id="eMSE">—</span>
+          </div>
+          <div class="error-item">
+            <span class="error-item-label">RMSE</span>
+            <span class="error-item-value" id="eRMSE">—</span>
+          </div>
+          <div class="error-item">
+            <span class="error-item-label">NRMSE</span>
+            <span class="error-item-value" id="eNRMSE">—</span>
+          </div>
+        </div>
+        <div class="error-note">Compares simulated vs. expected uniform spread. Needs ≥5 ticks.</div>
+      </div><!-- /error-panel -->
+
+    </aside><!-- /right-panel -->
+
+  </main><!-- /shell -->
+
+  <script src="simulation.js"></script>
+</body>
+
+</html>
